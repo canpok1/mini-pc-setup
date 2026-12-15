@@ -70,7 +70,7 @@ services:
     # Caddyfile は起動時にしか読まれないため、変わったらコンテナを作り直させる
     labels:
       mini-pc-setup.caddyfile-sha1: "{{ lookup('ansible.builtin.file', 'files/auto-diary/Caddyfile') | hash('sha1') }}"
-    # 日記は市販ゲームの画面などを含むため、mini-pc 自身にだけ公開し、Tailscale Serve で tailnet 内へ出す。インターネットへは出さない
+    # 日記は市販ゲームの画像を含む可能性があるので、mini-pc 自身にだけ公開し、Tailscale Serve で tailnet 内へ出す。インターネットへは出さない
     ports:
       - "127.0.0.1:{{ auto_diary_port }}:80"
     volumes:

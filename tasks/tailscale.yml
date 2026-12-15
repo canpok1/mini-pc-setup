@@ -91,7 +91,7 @@
     - "'127.0.0.1:18080' not in tailscale_serve_status.stdout"
 
 - name: Serve auto-diary over HTTPS within the tailnet
-  # コンテナは127.0.0.1:8081にだけ公開している。市販ゲームの画面などを含むため Funnel（インターネットへの公開）は使わない（ADR 0012）
+  # コンテナは127.0.0.1:8081にだけ公開している。市販ゲームの画像を含む可能性があるので Funnel（インターネットへの公開）は使わない（ADR 0012）
   ansible.builtin.command: tailscale serve --bg --https=10001 {{ auto_diary_port }}
   become: yes
   timeout: 60

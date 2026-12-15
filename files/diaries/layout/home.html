@@ -1,0 +1,43 @@
+{{- /* トップページ。data/ の直下の日記の種類ごとに見出しを作り（種類の README.md があればそこへリンク）、その下の2階層までの README.md（目次）へリンクする */ -}}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>日記</title>
+<link rel="stylesheet" href="/_assets/style.css">
+</head>
+<body>
+<header>日記</header>
+<main>
+<h1>日記</h1>
+{{- range listFiles "/" }}
+{{- $kind := printf "/%s" . }}
+{{- if and (not (hasPrefix "." .)) (fileStat $kind).IsDir }}
+{{- $top := printf "%s/README.md" $kind }}
+{{- if fileExists $top }}
+<h2><a href="{{ $top }}">{{ regexFind "(?m)^# .+" (include $top) | trimPrefix "# " | default . }}</a></h2>
+{{- else }}
+<h2>{{ . }}</h2>
+{{- end }}
+<ul class="entries">
+{{- range $a := listFiles $kind }}
+{{- $readme := printf "%s/%s/README.md" $kind $a }}
+{{- if fileExists $readme }}
+<li><a href="{{ $readme }}">{{ regexFind "(?m)^# .+" (include $readme) | trimPrefix "# " | default $a }}</a></li>
+{{- else if (fileStat (printf "%s/%s" $kind $a)).IsDir }}
+{{- range $b := listFiles (printf "%s/%s" $kind $a) }}
+{{- $readme2 := printf "%s/%s/%s/README.md" $kind $a $b }}
+{{- if fileExists $readme2 }}
+<li><a href="{{ $readme2 }}">{{ regexFind "(?m)^# .+" (include $readme2) | trimPrefix "# " | default $b }}</a></li>
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+</ul>
+{{- end }}
+{{- end }}
+</main>
+</body>
+</html>

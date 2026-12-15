@@ -47,5 +47,5 @@ code { font-size: 0.9em; }
 pre { overflow-x: auto; padding: 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
 table { border-collapse: collapse; }
 th, td { padding: 0.25rem 0.75rem; border: 1px solid var(--line); }
-ul.games { list-style: none; padding: 0; }
-ul.games li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+ul.entries { list-style: none; padding: 0; }
+ul.entries li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }

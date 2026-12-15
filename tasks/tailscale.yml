@@ -90,11 +90,11 @@
     - tailscale_logged_in
     - "'127.0.0.1:18080' not in tailscale_serve_status.stdout"
 
-- name: Serve game-diary over HTTPS within the tailnet
-  # コンテナは127.0.0.1:8081にだけ公開している。市販ゲームの画面を含むため Funnel（インターネットへの公開）は使わない（ADR 0012）
-  ansible.builtin.command: tailscale serve --bg --https=10001 {{ game_diary_port }}
+- name: Serve diaries over HTTPS within the tailnet
+  # コンテナは127.0.0.1:8081にだけ公開している。市販ゲームの画面などを含むため Funnel（インターネットへの公開）は使わない（ADR 0012）
+  ansible.builtin.command: tailscale serve --bg --https=10001 {{ diaries_port }}
   become: yes
   timeout: 60
   when:
     - tailscale_logged_in
-    - "('127.0.0.1:' ~ game_diary_port) not in tailscale_serve_status.stdout"
+    - "('127.0.0.1:' ~ diaries_port) not in tailscale_serve_status.stdout"

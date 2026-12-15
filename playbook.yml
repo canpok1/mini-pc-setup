@@ -46,8 +46,8 @@
   - name: Setup bifrost
     ansible.builtin.import_tasks: tasks/bifrost.yml
 
-  - name: Setup game-diary
-    ansible.builtin.import_tasks: tasks/game-diary.yml
+  - name: Setup diaries
+    ansible.builtin.import_tasks: tasks/diaries.yml
 
   - name: Setup services
     ansible.builtin.import_tasks: tasks/services.yml

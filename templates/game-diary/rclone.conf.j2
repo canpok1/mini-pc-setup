@@ -1,7 +1,0 @@
-# プレイ日記の受け取りフォルダ（Google ドライブ）。tasks/game-diary.yml が置く（ADR 0012）
-# rclone がアクセストークンを更新したら、このファイルへ書き戻す
-[inbox]
-type = drive
-scope = drive
-root_folder_id = {{ game_diary_inbox_folder_id }}
-token = {{ game_diary_drive_token | to_json if game_diary_drive_token is mapping else game_diary_drive_token }}

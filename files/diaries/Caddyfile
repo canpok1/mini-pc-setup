@@ -1,5 +1,5 @@
-# プレイ日記の閲覧（ADR 0012）。置かれた .md を、開くたびに HTML へ変えて見せる。
-# mini-pc-setup の tasks/game-diary.yml が置く。ここを直接編集しない
+# 日記の閲覧（ADR 0012）。置かれた .md を、開くたびに HTML へ変えて見せる。
+# mini-pc-setup の tasks/diaries.yml が置く。ここを直接編集しない
 {
 	admin off
 	# HTTPS は Tailscale Serve が受け持つ
@@ -23,7 +23,7 @@
 		file_server
 	}
 
-	# トップページ: ゲームの一覧
+	# トップページ: 日記の一覧
 	handle / {
 		rewrite * /home.html
 		templates
@@ -43,7 +43,7 @@
 	}
 
 	handle {
-		# フォルダを開いたら、日記（index.md）かゲームの目次（README.md）へ
+		# フォルダを開いたら、その日の日記（index.md）か目次（README.md）へ
 		@folder {
 			path */
 			file {path}index.md {path}README.md

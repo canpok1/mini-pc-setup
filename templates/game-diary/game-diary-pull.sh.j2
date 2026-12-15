@@ -1,0 +1,41 @@
+#!/bin/bash
+# Google ドライブの受け取りフォルダから、書き終えた日記をプレイ日記のデータへ取り込む（ADR 0012）。
+# mini-pc-setup の tasks/game-diary.yml が置く。ここを直接編集しない
+#
+# 受け取りフォルダには、1回ぶんの日記を1つのフォルダ（名前は自由）にまとめて置く。
+#   <受け取りフォルダ>/<まとまりの名前>/games/<ゲーム>/...   日記の木と同じ形で、足す・書き換えるファイルだけ
+#   <受け取りフォルダ>/<まとまりの名前>/.done                 置き終えた印。最後に置く
+# .done のあるまとまりだけを取り込み、取り込んだらドライブ側をゴミ箱へ移す（30日は戻せる）
+set -euo pipefail
+
+export RCLONE_CONFIG=/etc/game-diary/rclone.conf
+REMOTE="inbox:"
+DEST="{{ game_diary_data_dir }}"
+WORK=/var/lib/game-diary-pull
+
+mkdir -p "$WORK" "$DEST/games"
+
+rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
+  batch="${batch%/}"
+  # 書いている途中のものは触らない
+  if ! rclone lsf "$REMOTE$batch" --files-only | grep -qx '.done'; then
+    continue
+  fi
+
+  rm -rf "${WORK:?}/$batch"
+  rclone copy "$REMOTE$batch" "$WORK/$batch" --exclude "/.done"
+
+  # 日記の木（games/）の外へ書かせない
+  extra=$(find "$WORK/$batch" -mindepth 1 -maxdepth 1 ! -name games)
+  if [ ! -d "$WORK/$batch/games" ] || [ -n "$extra" ]; then
+    echo "取り込まない: $batch（games/ だけを置いてください）" >&2
+    rm -rf "${WORK:?}/$batch"
+    continue
+  fi
+
+  # 同じ名前のファイルは置き換える（日記への書き足し・目次の更新）。ほかのファイルは消さない
+  cp -r --no-preserve=ownership "$WORK/$batch/games/." "$DEST/games/"
+  rclone purge "$REMOTE$batch"
+  rm -rf "${WORK:?}/$batch"
+  echo "取り込んだ: $batch"
+done

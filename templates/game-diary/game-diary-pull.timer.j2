@@ -1,0 +1,10 @@
+[Unit]
+Description=Pull finished play diary entries from Google Drive every {{ game_diary_pull_interval_min }} minutes
+
+[Timer]
+OnCalendar=*:0/{{ game_diary_pull_interval_min }}
+# 起動直後にもすぐ1回取り込む
+OnBootSec=2min
+
+[Install]
+WantedBy=timers.target

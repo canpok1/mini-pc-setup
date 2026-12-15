@@ -33,9 +33,26 @@ ghcr_token: ghp_xxxxxxxxxxxxxxxxxxxx
 
 撮影スクリプト（cron）は mini-pc の `~/src/plant-diary` の clone の中にあるため、この clone は消さないでください。
 
+## プレイ日記（game-diary）
+
+表示は秘密情報なしで動きます。Google ドライブからの取り込み（ADR 0012）には次の2つを設定します。無いあいだは取り込みだけが入りません。
+
+1. 日記を置く Google アカウントで、ドライブに受け取りフォルダを作る
+2. 手元（ブラウザのある PC）に rclone を入れ、`rclone authorize "drive"` を実行してそのアカウントでログインする。最後に表示される `{"access_token":...}` の JSON を控える
+3. 次の2つを設定します。
+   - `game_diary_drive_token`: 2 の JSON をそのまま（1行）
+   - `game_diary_inbox_folder_id`: 1 のフォルダの ID（URL の `folders/` の後ろ）
+
+```yaml
+game_diary_drive_token: '{"access_token":"...","token_type":"Bearer","refresh_token":"...","expiry":"..."}'
+game_diary_inbox_folder_id: 1AbCdEfGhIjKlMnOpQrStUvWxYz
+```
+
+トークンはドライブ全体を読み書きできます。漏れたときは Google アカウントの「サードパーティのアクセス」で rclone を外し、作り直してください。
+
 ## Tailscale
 
-trading-studio・plant-diary・Bifrost の管理画面は mini-pc の `127.0.0.1` にだけ公開し、Tailscale Serve で tailnet 内へ HTTPS で公開します（trading-studio の ADR 0003・0004）。自宅 LAN 内でも、Tailscale に接続していない端末からは開けません。
+trading-studio・plant-diary・game-diary・Bifrost の管理画面は mini-pc の `127.0.0.1` にだけ公開し、Tailscale Serve で tailnet 内へ HTTPS で公開します（trading-studio の ADR 0003・0004）。自宅 LAN 内でも、Tailscale に接続していない端末からは開けません。
 
 Tailscale の導入と Serve の設定はプレイブックが行いますが、次の2つは手動で行ってください。
 
@@ -169,6 +186,6 @@ VM や別の Linux 端末に、本番と同じ構成を作って動作を確か�
 2. `make ping-staging` で接続を確かめ、`make bootstrap-staging` で適用する
 3. Tailscale を使うなら、検証機でも `sudo tailscale up` してから `make deploy-staging` をもう一度実行する
 
-staging では NAS へのバックアップと health-connect-converter を入れません。どちらも本番と同じ NAS・スプレッドシートを読み書きするためです。自動デプロイも入れません（サーバーに Ansible を入れない）。変更は手元から `make deploy-staging` で入れます。Gemini の API キー（plant-diary）は本番と共有なので、使った分だけ同じ枠を消費します。
+staging では NAS へのバックアップ・health-connect-converter・プレイ日記の取り込みを入れません。どれも本番と同じ NAS・スプレッドシート・ドライブのフォルダを読み書きするためです（プレイ日記の表示は入ります）。自動デプロイも入れません（サーバーに Ansible を入れない）。変更は手元から `make deploy-staging` で入れます。Gemini の API キー（plant-diary）は本番と共有なので、使った分だけ同じ枠を消費します。
 
 **`inventories/staging/hosts.ini` に本番のホストを書かないでください。** 本番の mini-pc に staging の設定が適用され、デプロイ前のバックアップが飛ばされます。

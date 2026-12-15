@@ -15,4 +15,4 @@
 | [0009](0009-replace-snap-docker-with-official-apt.md) | snap 版 Docker を Docker 公式の apt 版へ入れ替える | 採用 | 2026-10-27 |
 | [0010](0010-separate-production-and-staging-inventories.md) | inventory を production と staging に分け、staging では本番と共有する外部のものに触れない | 採用 | 2026-10-27 |
 | [0011](0011-deploy-from-github-actions-over-tailscale-ssh.md) | main の変更を GitHub Actions から Tailscale SSH で本番へ適用する | 採用 | 2026-10-27 |
-| [0012](0012-serve-diaries-with-caddy-and-pull-from-drive.md) | 日記を Caddy で tailnet 内に見せ、Google ドライブから rclone で取り込む | 採用 | 2026-12-16 |
+| [0012](0012-serve-auto-diary-with-caddy-and-pull-from-drive.md) | 日記を Caddy で tailnet 内に見せ、Google ドライブから rclone で取り込む | 採用 | 2026-12-16 |

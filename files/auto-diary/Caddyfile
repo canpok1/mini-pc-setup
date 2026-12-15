@@ -1,5 +1,5 @@
 # 日記の閲覧（ADR 0012）。置かれた .md を、開くたびに HTML へ変えて見せる。
-# mini-pc-setup の tasks/diaries.yml が置く。ここを直接編集しない
+# mini-pc-setup の tasks/auto-diary.yml が置く。ここを直接編集しない
 {
 	admin off
 	# HTTPS は Tailscale Serve が受け持つ

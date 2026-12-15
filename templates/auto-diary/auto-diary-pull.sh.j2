@@ -1,6 +1,6 @@
 #!/bin/bash
 # Google ドライブの受け取りフォルダから、書き終えた日記を取り込む（ADR 0012）。
-# mini-pc-setup の tasks/diaries.yml が置く。ここを直接編集しない
+# mini-pc-setup の tasks/auto-diary.yml が置く。ここを直接編集しない
 #
 # 受け取りフォルダには、1回ぶんの日記を1つのフォルダ（名前は自由）にまとめて置く。
 #   <受け取りフォルダ>/<まとまりの名前>/<日記の種類>/...   data/ と同じ形で、足す・書き換えるファイルだけ
@@ -8,10 +8,10 @@
 # .done のあるまとまりだけを取り込み、取り込んだらドライブ側をゴミ箱へ移す（30日は戻せる）
 set -euo pipefail
 
-export RCLONE_CONFIG=/etc/diaries/rclone.conf
+export RCLONE_CONFIG=/etc/auto-diary/rclone.conf
 REMOTE="inbox:"
-DEST="{{ diaries_data_dir }}"
-WORK=/var/lib/diaries-pull
+DEST="{{ auto_diary_data_dir }}"
+WORK=/var/lib/auto-diary-pull
 
 mkdir -p "$WORK" "$DEST"
 

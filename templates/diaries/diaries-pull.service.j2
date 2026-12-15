@@ -1,9 +1,0 @@
-[Unit]
-Description=Pull finished play diary entries from Google Drive
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/diaries-pull
-Nice=10

@@ -1,7 +1,0 @@
-# 日記の受け取りフォルダ（Google ドライブ）。tasks/diaries.yml が置く（ADR 0012）
-# rclone がアクセストークンを更新したら、このファイルへ書き戻す
-[inbox]
-type = drive
-scope = drive
-root_folder_id = {{ diaries_inbox_folder_id }}
-token = {{ diaries_drive_token | to_json if diaries_drive_token is mapping else diaries_drive_token }}

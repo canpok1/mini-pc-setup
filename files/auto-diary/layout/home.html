@@ -12,9 +12,11 @@
 <header>日記</header>
 <main>
 <h1>日記</h1>
+{{- $found := false }}
 {{- range listFiles "/" }}
 {{- $kind := printf "/%s" . }}
 {{- if and (not (hasPrefix "." .)) (fileStat $kind).IsDir }}
+{{- $found = true }}
 {{- $top := printf "%s/README.md" $kind }}
 {{- if fileExists $top }}
 <h2><a href="{{ $top }}">{{ regexFind "(?m)^# .+" (include $top) | trimPrefix "# " | default . }}</a></h2>
@@ -37,6 +39,9 @@
 {{- end }}
 </ul>
 {{- end }}
+{{- end }}
+{{- if not $found }}
+<p>まだ日記がありません。Google ドライブの受け取りフォルダから取り込まれると、ここに並びます。</p>
 {{- end }}
 </main>
 </body>

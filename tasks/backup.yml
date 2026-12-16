@@ -19,6 +19,8 @@
       - "{{ ansible_facts['env']['HOME'] }}/services/plant-diary/data"
       - "{{ ansible_facts['env']['HOME'] }}/services/trading-studio/data"
       - "{{ ansible_facts['env']['HOME'] }}/services/bifrost/data"
+      # 日記の本文・画像・動画（ADR 0012）
+      - "{{ ansible_facts['env']['HOME'] }}/services/auto-diary/data"
       - "{{ ansible_facts['env']['HOME'] }}/src/health-connect-converter/data"
       # 撮影スクリプトの作業ファイルと、新しい配置へ移す前の plant-diary の DB がある
       - "{{ ansible_facts['env']['HOME'] }}/src/plant-diary/data"

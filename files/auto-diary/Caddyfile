@@ -1,0 +1,54 @@
+# 日記の閲覧（ADR 0012）。置かれた .md を、開くたびに HTML へ変えて見せる。
+# mini-pc-setup の tasks/auto-diary.yml が置く。ここを直接編集しない
+{
+	admin off
+	# HTTPS は Tailscale Serve が受け持つ
+	auto_https off
+}
+
+:80 {
+	# 日記の本体（読み取り専用）。画像・動画はここから配る
+	root * /srv/diary
+	encode gzip
+
+	# 完了の印（.done）などの隠しファイルは見せない
+	@hidden path */.*
+	handle @hidden {
+		respond 404
+	}
+
+	# 見た目（CSS）。雛形と同じ場所に置いている
+	handle_path /_assets/* {
+		root * /srv/layout
+		file_server
+	}
+
+	# トップページ: 日記の一覧
+	handle / {
+		rewrite * /home.html
+		templates
+		file_server {
+			root /srv/layout
+		}
+	}
+
+	# .md を開くと、雛形の中で HTML に変えて返す。雛形は日記とは別の場所に置き、直接は開かせない
+	@markdown path *.md
+	handle @markdown {
+		rewrite * /page.html
+		templates
+		file_server {
+			root /srv/layout
+		}
+	}
+
+	handle {
+		# フォルダを開いたら、その日の日記（index.md）か目次（README.md）へ
+		@folder {
+			path */
+			file {path}index.md {path}README.md
+		}
+		redir @folder {file_match.relative}
+		file_server
+	}
+}

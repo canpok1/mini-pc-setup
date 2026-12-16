@@ -1,0 +1,109 @@
+# 日記の閲覧（Caddy）と、Google ドライブからの取り込み（rclone）（ADR 0012）。
+# コンテナは services.yml が ~/services/compose.yml で起動する。ここではファイルと取り込みの仕組みを用意する
+- name: Set auto-diary variables
+  ansible.builtin.set_fact:
+    auto_diary_dir: "{{ ansible_facts['env']['HOME'] }}/services/auto-diary"
+    auto_diary_data_dir: "{{ ansible_facts['env']['HOME'] }}/services/auto-diary/data"
+    auto_diary_pull_interval_min: 15
+    # Bifrost と同じく版を固定し、上げるときはここを変える
+    auto_diary_caddy_version: "2.11.9"
+    auto_diary_port: 8081
+
+- name: Make auto-diary directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "{{ auto_diary_dir }}"
+    - "{{ auto_diary_dir }}/layout"
+
+- name: Create data directory for auto-diary
+  # 取り込みは root の systemd サービスが書き、コンテナは読み取り専用でマウントする
+  ansible.builtin.file:
+    path: "{{ auto_diary_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: yes
+
+- name: Place Caddyfile for auto-diary
+  # 変わったらコンテナを作り直す（compose.yml のラベルにハッシュを入れている）
+  ansible.builtin.copy:
+    src: files/auto-diary/Caddyfile
+    dest: "{{ auto_diary_dir }}/Caddyfile"
+    mode: '0644'
+
+- name: Place page layout for auto-diary
+  # 雛形は開くたびに読まれるため、置き換えるだけで反映される
+  ansible.builtin.copy:
+    src: files/auto-diary/layout/
+    dest: "{{ auto_diary_dir }}/layout/"
+    mode: '0644'
+
+- name: Check Drive settings for auto-diary
+  ansible.builtin.set_fact:
+    auto_diary_pull_enabled: "{{ auto_diary_drive_token is defined and auto_diary_inbox_folder_id is defined }}"
+
+- name: Show how to enable pulling auto-diary from Drive
+  ansible.builtin.debug:
+    msg: "vars/secrets.yml に auto_diary_drive_token と auto_diary_inbox_folder_id が無いため、ドライブからの取り込みを入れませんでした（docs/setup.md の「日記（auto-diary）」）。"
+  when: not auto_diary_pull_enabled
+
+- name: Set up pulling auto-diary from Drive
+  # 本番と同じ受け取りフォルダから取り込むと本番の分を持っていくため、staging では入れない（ADR 0010）
+  when:
+    - auto_diary_pull_enabled
+    - deploy_env == 'production'
+  become: yes
+  block:
+    - name: Install rclone
+      ansible.builtin.apt:
+        name: rclone
+        state: present
+
+    - name: Create config directory for auto-diary pull
+      ansible.builtin.file:
+        path: /etc/auto-diary
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Place rclone config for auto-diary pull
+      # k のアカウントの OAuth トークンを含む。rclone が更新したトークンを書き戻すので root だけが読み書きできる
+      ansible.builtin.template:
+        src: templates/auto-diary/rclone.conf.j2
+        dest: /etc/auto-diary/rclone.conf
+        owner: root
+        group: root
+        mode: '0600'
+      # 自動デプロイのログは公開リポジトリの Actions で誰でも読める（ADR 0011）
+      no_log: true
+
+    - name: Place auto-diary pull script
+      ansible.builtin.template:
+        src: templates/auto-diary/auto-diary-pull.sh.j2
+        dest: /usr/local/sbin/auto-diary-pull
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Place systemd units for auto-diary pull
+      ansible.builtin.template:
+        src: "templates/auto-diary/{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - auto-diary-pull.service
+        - auto-diary-pull.timer
+
+    - name: Enable auto-diary pull timer
+      ansible.builtin.systemd_service:
+        name: auto-diary-pull.timer
+        enabled: true
+        state: started
+        daemon_reload: true

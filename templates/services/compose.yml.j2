@@ -63,6 +63,21 @@ services:
     secrets:
       - gemini_api_key
 
+  auto-diary:
+    # 置かれた .md を開くたびに HTML へ変えて見せる（ADR 0012）。版を固定し、自動更新はしない
+    image: caddy:{{ auto_diary_caddy_version }}
+    restart: unless-stopped
+    # Caddyfile は起動時にしか読まれないため、変わったらコンテナを作り直させる
+    labels:
+      mini-pc-setup.caddyfile-sha1: "{{ lookup('ansible.builtin.file', 'files/auto-diary/Caddyfile') | hash('sha1') }}"
+    # 日記は市販ゲームの画像を含む可能性があるので、mini-pc 自身にだけ公開し、Tailscale Serve で tailnet 内へ出す。インターネットへは出さない
+    ports:
+      - "127.0.0.1:{{ auto_diary_port }}:80"
+    volumes:
+      - ./auto-diary/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./auto-diary/layout:/srv/layout:ro
+      - ./auto-diary/data:/srv/diary:ro
+
 secrets:
   bifrost_encryption_key:
     file: ./bifrost/secrets/bifrost_encryption_key

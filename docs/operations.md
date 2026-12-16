@@ -26,7 +26,7 @@ main へマージすると、GitHub Actions の Deploy がすぐに本番へ適�
 
 ## サービスを操作する
 
-`~/services/compose.yml` にまとめたサービス（Bifrost・trading-studio・plant-diary）は次のように操作します。
+`~/services/compose.yml` にまとめたサービス（Bifrost・trading-studio・plant-diary・auto-diary）は次のように操作します。
 
 ```bash
 cd ~/services
@@ -37,13 +37,23 @@ docker compose stop trading-studio  # 止める（start で再開）
 sudo tailscale serve status         # Tailscale Serve の公開状態
 ```
 
-compose のサービス名は `bifrost`・`trading-studio`・`plant-diary` です。どれも `restart: unless-stopped` のため、mini-pc の再起動後は自動で上がります。
+compose のサービス名は `bifrost`・`trading-studio`・`plant-diary`・`auto-diary` です。どれも `restart: unless-stopped` のため、mini-pc の再起動後は自動で上がります。
 
 画面が開けないときは、次の順に確かめます。
 
 1. 端末が Tailscale に接続しているか、URL のポートが合っているか（[README](../README.md#動かすもの)）
 2. `docker compose ps` でコンテナが動いているか。止まっていれば `docker compose logs` で原因を見て `restart`
 3. `sudo tailscale serve status` に該当のポートがあるか。無ければ `sudo tailscale up` 済みかを確かめ、手元で `make deploy-production`
+
+## 日記の取り込みを確認する
+
+```bash
+systemctl list-timers auto-diary-pull.timer   # 次回の実行時刻
+sudo journalctl -u auto-diary-pull            # 取り込んだ・取り込まなかったフォルダ
+sudo systemctl start auto-diary-pull          # 今すぐ取り込む
+```
+
+ドライブに残り続けるフォルダは、`.done` が無いか、直下に日記の種類のフォルダ以外（ファイルや、英小文字・数字・ハイフン以外の名前）を置いています。ログに「取り込まない」と出ていれば後者です。トークンが切れたときは、[初回セットアップ](setup.md#日記auto-diary)の 2・3 でトークンを作り直します。
 
 ## 秘密情報を変える
 

@@ -2,7 +2,7 @@
 
 ## サービスの配置
 
-新しい配置（ADR 0002・0004）に移したサービスは、mini-pc の `~/services/compose.yml` の1ファイルにまとめて定義しています。データと秘密情報はサービスごとに `~/services/<サービス名>/data/`・`secrets/` に置きます。今は Bifrost・trading-studio・plant-diary がこの配置で、他のサービスは順次移します。
+新しい配置（ADR 0002・0004）に移したサービスは、mini-pc の `~/services/compose.yml` の1ファイルにまとめて定義しています。データと秘密情報はサービスごとに `~/services/<サービス名>/data/`・`secrets/` に置きます。今は Bifrost・trading-studio・plant-diary・auto-diary がこの配置で、他のサービスは順次移します。
 
 画面のあるサービスは `127.0.0.1` にだけ公開し、Tailscale Serve で tailnet 内へ HTTPS で公開します。
 
@@ -11,6 +11,22 @@
 | trading-studio | `127.0.0.1:3000` | 443 |
 | plant-diary | `127.0.0.1:8080` | 10000 |
 | Bifrost 管理画面 | `127.0.0.1:18080` | 8443 |
+| auto-diary | `127.0.0.1:8081` | 10001 |
+
+## 日記（auto-diary）
+
+`~/services/auto-diary/data/<日記の種類>/` に置かれた Markdown を、Caddy が開くたびに HTML にして見せます（ADR 0012）。日記の種類はゲームのプレイ日記（`game-play/`）から始め、自動で作る日記などを後から足せます。トップページは種類ごとの見出しと、その下の2階層までにある `README.md`（目次）の一覧です。雛形と CSS は `files/auto-diary/layout/` にあり、置き換えるだけで反映されます。Caddyfile を変えたときは、compose のラベルに入れたハッシュが変わり、コンテナが作り直されます。Caddy の版は `tasks/auto-diary.yml` の `auto_diary_caddy_version` で固定しており、自動更新はしません。
+
+日記は Google ドライブの受け取りフォルダから取り込みます（本番だけ）。`auto-diary-pull.timer` が15分ごとに `/usr/local/sbin/auto-diary-pull` を動かし、次の形のものを取り込みます。
+
+```
+<受け取りフォルダ>/
+  <1回ぶんのフォルダ（名前は自由）>/
+    <日記の種類>/...     data/ と同じ形で、足す・書き換えるファイルだけ
+    .done                置き終えた印。最後に置く
+```
+
+`.done` のあるフォルダだけを `data/` へコピーし（同じ名前のファイルは置き換え、ほかは消さない）、ドライブ側はゴミ箱へ移します。直下に日記の種類のフォルダ（英小文字・数字・ハイフンの名前）以外を含むフォルダは取り込まず、ドライブに残します。
 
 ## AI の呼び出し（Bifrost）
 
@@ -43,6 +59,6 @@ OS と apt で入れたミドルウェア（Tailscale・Docker など）は、Ub
 
 ## バックアップ
 
-各サービスの `data/` を、NAS の SMB 共有 `mini-pc-backup` へ restic で毎日 3:30 にバックアップします（ADR 0005）。プレイブックの適用の最初にも1回取り、失敗したら適用を止めます。
+各サービスの `data/`（日記の本文・画像・動画を含む）を、NAS の SMB 共有 `mini-pc-backup` へ restic で毎日 3:30 にバックアップします（ADR 0005）。プレイブックの適用の最初にも1回取り、失敗したら適用を止めます。
 
 世代は日次7・週次4・月次12を残します。同じ日に複数回取った場合は、その日の最後の1つが残ります。残さない世代のデータが NAS から実際に消えるのは、毎週日曜の点検（`mini-pc-backup-check`）のときです。

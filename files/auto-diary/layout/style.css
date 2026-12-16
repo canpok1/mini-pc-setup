@@ -1,0 +1,51 @@
+:root {
+	color-scheme: light dark;
+	--fg: #1f2328;
+	--bg: #ffffff;
+	--muted: #59636e;
+	--line: #d1d9e0;
+	--link: #0969da;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--fg: #e6edf3;
+		--bg: #0d1117;
+		--muted: #9198a1;
+		--line: #3d444d;
+		--link: #4493f8;
+	}
+}
+body {
+	margin: 0;
+	color: var(--fg);
+	background: var(--bg);
+	font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+	line-height: 1.8;
+}
+main {
+	max-width: 800px;
+	margin: 0 auto;
+	padding: 1rem 1.25rem 4rem;
+}
+header {
+	max-width: 800px;
+	margin: 0 auto;
+	padding: 0.75rem 1.25rem;
+	font-size: 0.9rem;
+	color: var(--muted);
+	border-bottom: 1px solid var(--line);
+}
+a { color: var(--link); }
+h1 { font-size: 1.6rem; line-height: 1.4; }
+h2 { font-size: 1.25rem; margin-top: 2.5rem; border-bottom: 1px solid var(--line); }
+img, video { display: block; max-width: 100%; height: auto; margin: 1rem auto; }
+/* エミュレータの画面（2 倍の PNG）のドットをぼかさない */
+img[src$=".png"] { image-rendering: pixelated; }
+hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }
+blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--muted); border-left: 4px solid var(--line); }
+code { font-size: 0.9em; }
+pre { overflow-x: auto; padding: 0.75rem; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; }
+th, td { padding: 0.25rem 0.75rem; border: 1px solid var(--line); }
+ul.entries { list-style: none; padding: 0; }
+ul.entries li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }

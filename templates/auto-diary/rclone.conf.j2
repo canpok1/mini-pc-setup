@@ -1,0 +1,7 @@
+# 日記の受け取りフォルダ（Google ドライブ）。tasks/auto-diary.yml が置く（ADR 0012）
+# rclone がアクセストークンを更新したら、このファイルへ書き戻す
+[inbox]
+type = drive
+scope = drive
+root_folder_id = {{ auto_diary_inbox_folder_id }}
+token = {{ auto_diary_drive_token | to_json if auto_diary_drive_token is mapping else auto_diary_drive_token }}

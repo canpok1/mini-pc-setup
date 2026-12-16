@@ -1,0 +1,21 @@
+{{- /* 開いた .md を読み、HTML にして埋め込む。見出しの1行目をタイトルにする */ -}}
+{{- $path := .OriginalReq.URL.Path -}}
+{{- if not (fileExists $path) }}{{ httpError 404 }}{{ end -}}
+{{- $doc := include $path | splitFrontMatter -}}
+{{- $title := regexFind "(?m)^# .+" $doc.Body | trimPrefix "# " -}}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ $title }}</title>
+<link rel="stylesheet" href="/_assets/style.css">
+</head>
+<body>
+<header><a href="/">日記</a></header>
+<main>
+{{ markdown $doc.Body }}
+</main>
+</body>
+</html>

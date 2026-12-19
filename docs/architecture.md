@@ -17,23 +17,40 @@
 
 `~/services/auto-diary/data/<日記の種類>/` に置かれた Markdown を、Caddy が開くたびに HTML にして見せます（ADR 0012）。日記の種類はゲームのプレイ日記（`game-play/`）から始め、自動で作る日記などを後から足せます。トップページは種類ごとの見出しと、その下の2階層までにある `README.md`（目次）の一覧です。雛形と CSS は `files/auto-diary/layout/` にあり、置き換えるだけで反映されます。Caddyfile を変えたときは、compose のラベルに入れたハッシュが変わり、コンテナが作り直されます。Caddy の版は `tasks/auto-diary.yml` の `auto_diary_caddy_version` で固定しており、自動更新はしません。
 
-日記は Google ドライブの受け取りフォルダから取り込みます（本番だけ）。`auto-diary-pull.timer` が15分ごとに `/usr/local/sbin/auto-diary-pull` を動かし、次の形のものを取り込みます。
+日記は Google ドライブの受け取りフォルダから取り込みます（本番だけ）。`auto-diary-pull.timer` が15分ごとに `/usr/local/sbin/auto-diary-pull` を動かし、1回ぶんのフォルダにある指示ファイル（`changes.yml`）のとおりに `data/` を変えます（ADR 0015）。
 
 ```
 <受け取りフォルダ>/
   <1回ぶんのフォルダ（名前は自由）>/
-    <日記の種類>/...     data/ と同じ形で、足す・書き換えるファイルだけ
-    .done                置き終えた印。最後に置く
+    changes.yml          指示ファイル。最後に置く
+    ...                  指示から参照するファイル（置き方は自由）
   _sitemap.txt           mini-pc が書く。data/ のファイル一覧
   _last-pull.txt         mini-pc が書く。直近の取り込み結果
 ```
 
-`.done` のあるフォルダだけを `data/` へコピーし（同じ名前のファイルは置き換え、ほかは消さない）、ドライブ側はゴミ箱へ移します。直下に日記の種類のフォルダ（英小文字・数字・ハイフンの名前）以外を含むフォルダは取り込まず、ドライブに残します。
+指示ファイルは、操作を上から順に並べた YAML です。パスは、参照するファイルは1回ぶんのフォルダから、それ以外は `data/` からの相対パスで書きます。
+
+```yaml
+- add: files/04.png                         # 新しく置く（すでにあれば見送り）
+  to: game-play/games/some-game/2026-12-19/04.png
+- replace: files/README.md                  # 置き換える（無ければ見送り）
+  to: game-play/games/some-game/README.md
+- append: files/afternoon.md                # 末尾に足す（無ければ見送り）
+  to: game-play/games/some-game/2026-12-19/index.md
+- delete: game-play/games/some-game/2026-12-18/03.png   # ファイルかフォルダを消す
+- move: game-play/games/some-game/2026-12-18-2          # ファイルかフォルダを移す（先にあれば見送り）
+  to: game-play/games/some-game/2026-12-18
+```
+
+- 反映の前に、指示を順に当てたつもりですべて確かめます。1つでもおかしければ（参照するファイルが無い、`..` や `data/` の外を指す、日記の種類のフォルダごと消す・移す、など）、そのまとまりは何も変えずにドライブに残し、理由を `_last-pull.txt` に書きます
+- 反映したらドライブ側をゴミ箱へ移します。指示に出てこないファイルは取り込みません
+- 消したもの、置き換え・追記の前のものは `~/services/auto-diary/trash/<日時>-<まとまり>/` に元のパスで残し、30日たったら片づけます。表示には出ません
+- 確かめと反映は `/usr/local/sbin/auto-diary-apply`（`files/auto-diary/auto-diary-apply.py`）が行います
 
 日記を置く側（Claude など）は mini-pc を見られないため、結果を受け取りフォルダの直下へ書き戻します（ADR 0014）。直下のファイルは取り込みの対象になりません。
 
 - `_sitemap.txt`: `data/` の全ファイルのパス・バイト数・更新日時（取り込んだ時刻、JST）。実行のたびに上書きします。置く前に読めば、どこに何があるか（目次の `README.md` を書き換えるときの元の場所など）が分かります
-- `_last-pull.txt`: 直近の取り込み結果。まとまりごとに「取り込んだ」「取り込まない（理由）」「待っている（`.done` がまだ無い）」を書きます。`.done` のあるまとまりを扱った回だけ上書きし、待っているだけの回は前回の結果を残します
+- `_last-pull.txt`: 直近の取り込み結果。まとまりごとに「取り込んだ」「取り込まない（理由）」「待っている（`changes.yml` がまだ無い）」を書きます。`changes.yml` のあるまとまりを扱った回だけ上書きし、待っているだけの回は前回の結果を残します
 
 ## AI の呼び出し（Bifrost）
 

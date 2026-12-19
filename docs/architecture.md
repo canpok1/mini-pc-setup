@@ -46,7 +46,7 @@ Actions のログは誰でも読めます。秘密を扱うタスクには `no_l
 
 ## コンテナの自動更新
 
-plant-diary・health-connect-converter・trading-studio は [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)（`containrrr/watchtower` のメンテ継続フォーク。ADR 0001）により5分間隔で自動更新されます（Bifrost は対象外）。GHCR の認証は `ghcr_token` でのログイン時に生成される `~/.docker/config.json` を再利用します。
+plant-diary・health-connect-converter・trading-studio は [nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)（`containrrr/watchtower` のメンテ継続フォーク。ADR 0001）により5分間隔で自動更新されます（Bifrost は対象外）。イメージはすべて公開で、GHCR へは認証なしで取得します（ADR 0013）。
 
 ## OS の自動更新
 

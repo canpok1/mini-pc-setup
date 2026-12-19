@@ -19,3 +19,4 @@
 | [0013](0013-pull-public-ghcr-images-without-login.md) | GHCR のイメージを公開にし、ログインせずに取得する | 採用 | 2026-12-19 |
 | [0014](0014-write-pull-results-back-to-drive-inbox.md) | 日記の取り込み結果とファイル一覧を受け取りフォルダへ書き戻す | 採用 | 2026-12-19 |
 | [0015](0015-pull-diary-by-instruction-file.md) | 日記の取り込みを指示ファイル（changes.yml）で行う | 採用 | 2026-12-19 |
+| [0016](0016-mirror-diary-markdown-to-drive-inbox.md) | 日記の .md の写しを受け取りフォルダへ書き戻す | 採用 | 2026-12-19 |

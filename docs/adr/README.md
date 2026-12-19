@@ -17,3 +17,4 @@
 | [0011](0011-deploy-from-github-actions-over-tailscale-ssh.md) | main の変更を GitHub Actions から Tailscale SSH で本番へ適用する | 採用 | 2026-10-27 |
 | [0012](0012-serve-auto-diary-with-caddy-and-pull-from-drive.md) | 日記を Caddy で tailnet 内に見せ、Google ドライブから rclone で取り込む | 採用 | 2026-12-16 |
 | [0013](0013-pull-public-ghcr-images-without-login.md) | GHCR のイメージを公開にし、ログインせずに取得する | 採用 | 2026-12-19 |
+| [0014](0014-write-pull-results-back-to-drive-inbox.md) | 日記の取り込み結果とファイル一覧を受け取りフォルダへ書き戻す | 採用 | 2026-12-19 |

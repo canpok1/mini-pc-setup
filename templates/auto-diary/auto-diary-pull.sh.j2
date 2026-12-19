@@ -6,19 +6,32 @@
 #   <受け取りフォルダ>/<まとまりの名前>/<日記の種類>/...   data/ と同じ形で、足す・書き換えるファイルだけ
 #   <受け取りフォルダ>/<まとまりの名前>/.done                 置き終えた印。最後に置く
 # .done のあるまとまりだけを取り込み、取り込んだらドライブ側をゴミ箱へ移す（30日は戻せる）
+#
+# 置いた側（Claude など）が mini-pc を見られなくても結果が分かるよう、受け取りフォルダの直下に書き戻す。
+# 直下のファイルはまとまりとして扱わない（まとまりはフォルダだけ）
+#   _sitemap.txt    data/ のファイル一覧（パス・サイズ・更新日時）。実行のたびに上書き
+#   _last-pull.txt  直近の取り込み結果。.done のあるまとまりを扱った回だけ上書き
 set -euo pipefail
 
 export RCLONE_CONFIG=/etc/auto-diary/rclone.conf
 REMOTE="inbox:"
 DEST="{{ auto_diary_data_dir }}"
 WORK=/var/lib/auto-diary-pull
+REPORT="$WORK/_last-pull.txt"
+SITEMAP="$WORK/_sitemap.txt"
 
 mkdir -p "$WORK" "$DEST"
+: > "$REPORT.lines"
+
+now() { TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST'; }
+# 結果を journal と _last-pull.txt の両方へ残す
+report() { echo "$1"; echo "$1" >> "$REPORT.lines"; }
 
 rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
   batch="${batch%/}"
   # 書いている途中のものは触らない
   if ! rclone lsf "$REMOTE$batch" --files-only | grep -qx '.done'; then
+    report "待っている: $batch（.done がまだ無い）"
     continue
   fi
 
@@ -29,7 +42,7 @@ rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
   # 直下には日記の種類のフォルダ（英小文字・数字・ハイフン）だけを置かせる
   bad=$(find "$WORK/$batch" -mindepth 1 -maxdepth 1 \( ! -type d -o ! -regex '.*/[a-z0-9][a-z0-9-]*' \))
   if [ -z "$(ls -A "$WORK/$batch")" ] || [ -n "$bad" ]; then
-    echo "取り込まない: $batch（直下には日記の種類のフォルダだけを置いてください）" >&2
+    report "取り込まない: $batch（直下には日記の種類のフォルダだけを置いてください。ドライブに残しています）" >&2
     rm -rf "${WORK:?}/$batch"
     continue
   fi
@@ -38,5 +51,20 @@ rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
   cp -r --no-preserve=ownership "$WORK/$batch/." "$DEST/"
   rclone purge "$REMOTE$batch"
   rm -rf "${WORK:?}/$batch"
-  echo "取り込んだ: $batch"
+  report "取り込んだ: $batch"
 done
+
+# 待っているだけの回は、前回の結果を残す（置いた側が後から見ても消えていないように）
+if grep -qv '^待っている: ' "$REPORT.lines"; then
+  { echo "取り込みの結果（$(now)）"; echo; cat "$REPORT.lines"; } > "$REPORT"
+  rclone copyto "$REPORT" "${REMOTE}_last-pull.txt" --ignore-times
+fi
+rm -f "$REPORT.lines"
+
+{
+  echo "auto-diary の data/ のファイル一覧（$(now) 時点。15分ごとに更新）"
+  echo "パス<TAB>バイト数<TAB>更新日時（JST）"
+  echo
+  (cd "$DEST" && TZ=Asia/Tokyo find . -type f -printf '%P\t%s\t%TY-%Tm-%Td %TH:%TM\n' | LC_ALL=C sort)
+} > "$SITEMAP"
+rclone copyto "$SITEMAP" "${REMOTE}_sitemap.txt" --ignore-times

@@ -6,13 +6,6 @@
     - vars/secrets.yml
 
   tasks:
-  - name: Check required secrets
-    # 足りないと途中のタスクで分かりにくく失敗する。docs/setup.md の手順で make edit-secrets から足す
-    ansible.builtin.assert:
-      that:
-        - ghcr_token is defined
-      fail_msg: "vars/secrets.yml に ghcr_token を追加してください（docs/setup.md の「GHCR のトークン」）。"
-
   - name: Check deploy environment
     # inventories/<環境>/group_vars/all.yml で決まる（ADR 0010）
     ansible.builtin.assert:

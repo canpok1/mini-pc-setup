@@ -4,7 +4,7 @@
 
 | 番号 | タイトル | ステータス | 日付 |
 |------|----------|------------|------|
-| [0001](0001-adopt-watchtower-fork-for-container-auto-update.md) | コンテナ自動更新にnicholas-fedor/watchtowerフォークを採用 | 採用 | 2026-08-31 |
+| [0001](0001-adopt-watchtower-fork-for-container-auto-update.md) | コンテナ自動更新にnicholas-fedor/watchtowerフォークを採用 | 一部置換 | 2026-08-31 |
 | [0002](0002-consolidate-service-layout-under-services-dir.md) | サービスの compose・データ・秘密情報を mini-pc-setup で ~/services/ 配下に集約する | 一部置換 | 2026-10-12 |
 | [0003](0003-adopt-bifrost-as-ai-gateway.md) | AI の呼び出しを Bifrost に集約する | 採用 | 2026-10-12 |
 | [0004](0004-single-compose-file-for-all-services.md) | サーバーで動かす全サービスを1つの compose ファイルにまとめる | 採用 | 2026-10-12 |
@@ -16,3 +16,4 @@
 | [0010](0010-separate-production-and-staging-inventories.md) | inventory を production と staging に分け、staging では本番と共有する外部のものに触れない | 採用 | 2026-10-27 |
 | [0011](0011-deploy-from-github-actions-over-tailscale-ssh.md) | main の変更を GitHub Actions から Tailscale SSH で本番へ適用する | 採用 | 2026-10-27 |
 | [0012](0012-serve-auto-diary-with-caddy-and-pull-from-drive.md) | 日記を Caddy で tailnet 内に見せ、Google ドライブから rclone で取り込む | 採用 | 2026-12-16 |
+| [0013](0013-pull-public-ghcr-images-without-login.md) | GHCR のイメージを公開にし、ログインせずに取得する | 採用 | 2026-12-19 |

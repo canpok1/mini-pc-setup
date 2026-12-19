@@ -128,3 +128,10 @@
   # グループの追加は新しいログインから効く。張りっぱなしの SSH 接続を作り直す。
   # meta は when を受け付けず毎回動くため、条件は書かない（接続を1回張り直すだけで害はない）
   ansible.builtin.meta: reset_connection
+
+- name: Log out of GHCR
+  # イメージはすべて公開で、認証なしで取得する（ADR 0013）。以前のトークンでのログインが
+  # ~/.docker/config.json に残っていると、トークンが切れたとき公開イメージでも denied になる
+  community.docker.docker_login:
+    registry_url: ghcr.io
+    state: absent

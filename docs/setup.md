@@ -8,17 +8,6 @@ Ubuntu（または Debian）をインストールし、SSH で接続できて su
 
 Docker・Docker Compose はプレイブックが Docker 公式の apt リポジトリから入れ、接続ユーザーを `docker` グループに加えます（ADR 0006）。snap 版の Docker が入っていれば、消してから apt 版を入れます（ADR 0009。その間すべてのコンテナが止まります）。それ以外の方法で Docker が入っている環境では入れ直しません（`docker compose` が使えなければそこで止まります）。
 
-## GHCR のトークン
-
-plant-diary・health-connect-converter のコンテナイメージは ghcr.io から取得するため、GitHub Personal Access Token (PAT) が必要です（trading-studio のイメージは公開のため不要）。
-
-1. GitHub で `read:packages` スコープを持つ PAT を作成します。
-2. `ghcr_token` に設定します。
-
-```yaml
-ghcr_token: ghp_xxxxxxxxxxxxxxxxxxxx
-```
-
 ## health-connect-converter
 
 次の3つを設定します。

@@ -4,6 +4,8 @@
   ansible.builtin.set_fact:
     auto_diary_dir: "{{ ansible_facts['env']['HOME'] }}/services/auto-diary"
     auto_diary_data_dir: "{{ ansible_facts['env']['HOME'] }}/services/auto-diary/data"
+    # 取り込みで消したもの・書き換える前のもの。30日残す。表示には出さない（ADR 0015）
+    auto_diary_trash_dir: "{{ ansible_facts['env']['HOME'] }}/services/auto-diary/trash"
     auto_diary_pull_interval_min: 15
     # Bifrost と同じく版を固定し、上げるときはここを変える
     auto_diary_caddy_version: "2.11.9"
@@ -58,9 +60,12 @@
     - deploy_env == 'production'
   become: yes
   block:
-    - name: Install rclone
+    - name: Install packages for auto-diary pull
+      # 指示ファイル（changes.yml）を読むのに python3-yaml を使う
       ansible.builtin.apt:
-        name: rclone
+        name:
+          - rclone
+          - python3-yaml
         state: present
 
     - name: Create config directory for auto-diary pull
@@ -86,6 +91,14 @@
       ansible.builtin.template:
         src: templates/auto-diary/auto-diary-pull.sh.j2
         dest: /usr/local/sbin/auto-diary-pull
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Place auto-diary apply script
+      ansible.builtin.copy:
+        src: files/auto-diary/auto-diary-apply.py
+        dest: /usr/local/sbin/auto-diary-apply
         owner: root
         group: root
         mode: '0755'

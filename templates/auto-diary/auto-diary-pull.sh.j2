@@ -2,25 +2,28 @@
 # Google ドライブの受け取りフォルダから、書き終えた日記を取り込む（ADR 0012）。
 # mini-pc-setup の tasks/auto-diary.yml が置く。ここを直接編集しない
 #
-# 受け取りフォルダには、1回ぶんの日記を1つのフォルダ（名前は自由）にまとめて置く。
-#   <受け取りフォルダ>/<まとまりの名前>/<日記の種類>/...   data/ と同じ形で、足す・書き換えるファイルだけ
-#   <受け取りフォルダ>/<まとまりの名前>/.done                 置き終えた印。最後に置く
-# .done のあるまとまりだけを取り込み、取り込んだらドライブ側をゴミ箱へ移す（30日は戻せる）
+# 受け取りフォルダには、1回ぶんを1つのフォルダ（名前は自由）にまとめて置く（ADR 0015）。
+#   <受け取りフォルダ>/<まとまりの名前>/changes.yml   指示ファイル。足す・書き換える・消す・移すを書く。最後に置く
+#   <受け取りフォルダ>/<まとまりの名前>/...           指示から参照するファイル（置き方は自由）
+# changes.yml のあるまとまりだけを扱う。指示を先にすべて確かめ、1つでもおかしければ何もしない（全か無か）。
+# 反映したらドライブ側をゴミ箱へ移す（30日は戻せる）。見送ったものはドライブに残す。
+# 指示に出てこないファイルは取り込まない。消したもの・書き換える前のものは TRASH に30日残す
 #
 # 置いた側（Claude など）が mini-pc を見られなくても結果が分かるよう、受け取りフォルダの直下に書き戻す。
 # 直下のファイルはまとまりとして扱わない（まとまりはフォルダだけ）
 #   _sitemap.txt    data/ のファイル一覧（パス・サイズ・更新日時）。実行のたびに上書き
-#   _last-pull.txt  直近の取り込み結果。.done のあるまとまりを扱った回だけ上書き
+#   _last-pull.txt  直近の取り込み結果。changes.yml のあるまとまりを扱った回だけ上書き
 set -euo pipefail
 
 export RCLONE_CONFIG=/etc/auto-diary/rclone.conf
 REMOTE="inbox:"
 DEST="{{ auto_diary_data_dir }}"
 WORK=/var/lib/auto-diary-pull
+TRASH="{{ auto_diary_trash_dir }}"
 REPORT="$WORK/_last-pull.txt"
 SITEMAP="$WORK/_sitemap.txt"
 
-mkdir -p "$WORK" "$DEST"
+mkdir -p "$WORK" "$DEST" "$TRASH"
 : > "$REPORT.lines"
 
 now() { TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST'; }
@@ -29,30 +32,39 @@ report() { echo "$1"; echo "$1" >> "$REPORT.lines"; }
 
 rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
   batch="${batch%/}"
-  # 書いている途中のものは触らない
-  if ! rclone lsf "$REMOTE$batch" --files-only | grep -qx '.done'; then
-    report "待っている: $batch（.done がまだ無い）"
+  # grep -q は見つけた時点で抜け、pipefail だと rclone の SIGPIPE で失敗扱いになるので -q を使わない
+  top=$(rclone lsf "$REMOTE$batch" --files-only)
+  if ! grep -x 'changes.yml' <<<"$top" >/dev/null; then
+    if grep -x '.done' <<<"$top" >/dev/null; then
+      report "取り込まない: $batch（.done の置き方は終わりました。changes.yml に指示を書いてください。ドライブに残しています）"
+    else
+      report "待っている: $batch（changes.yml がまだ無い）"
+    fi
     continue
   fi
 
   rm -rf "${WORK:?}/$batch"
   mkdir -p "$WORK/$batch"
-  rclone copy "$REMOTE$batch" "$WORK/$batch" --exclude "/.done"
+  rclone copy "$REMOTE$batch" "$WORK/$batch"
 
-  # 直下には日記の種類のフォルダ（英小文字・数字・ハイフン）だけを置かせる
-  bad=$(find "$WORK/$batch" -mindepth 1 -maxdepth 1 \( ! -type d -o ! -regex '.*/[a-z0-9][a-z0-9-]*' \))
-  if [ -z "$(ls -A "$WORK/$batch")" ] || [ -n "$bad" ]; then
-    report "取り込まない: $batch（直下には日記の種類のフォルダだけを置いてください。ドライブに残しています）" >&2
-    rm -rf "${WORK:?}/$batch"
-    continue
-  fi
-
-  # 同じ名前のファイルは置き換える（日記への書き足し・目次の更新）。ほかのファイルは消さない
-  cp -r --no-preserve=ownership "$WORK/$batch/." "$DEST/"
-  rclone purge "$REMOTE$batch"
+  # 0: 反映した / 2: 指示がおかしく何もしなかった / それ以外: 反映の途中で失敗した
+  rc=0
+  result=$(auto-diary-apply "$WORK/$batch" "$DEST" "$TRASH" 2>&1) || rc=$?
+  case $rc in
+    0)
+      rclone purge "$REMOTE$batch"
+      report "取り込んだ: $batch" ;;
+    2)
+      report "取り込まない: $batch（何も変えていません。ドライブに残しています）" ;;
+    *)
+      report "取り込みに失敗: $batch（途中まで反映したかもしれません。ドライブに残しています。mini-pc の journalctl -u auto-diary-pull を見てください）" ;;
+  esac
+  while IFS= read -r line; do report "  $line"; done <<<"$result"
   rm -rf "${WORK:?}/$batch"
-  report "取り込んだ: $batch"
 done
+
+# 消したもの・書き換える前のものは30日で片づける
+find "$TRASH" -mindepth 1 -maxdepth 1 -mtime +30 -exec rm -rf {} +
 
 # 待っているだけの回は、前回の結果を残す（置いた側が後から見ても消えていないように）
 if grep -qv '^待っている: ' "$REPORT.lines"; then

@@ -10,9 +10,10 @@
 # 指示に出てこないファイルは取り込まない。消したもの・書き換える前のものは TRASH に30日残す
 #
 # 置いた側（Claude など）が mini-pc を見られなくても結果が分かるよう、受け取りフォルダの直下に書き戻す。
-# 直下のファイルはまとまりとして扱わない（まとまりはフォルダだけ）
+# 直下のファイルと、名前が _ で始まるフォルダはまとまりとして扱わない
 #   _sitemap.txt    data/ のファイル一覧（パス・サイズ・更新日時）。実行のたびに上書き
 #   _last-pull.txt  直近の取り込み結果。changes.yml のあるまとまりを扱った回だけ上書き
+#   _md/            data/ の .md の写し（data/ と同じ形）。目次や前の日への書き足しを、今の本文から作れるように（ADR 0016）
 set -euo pipefail
 
 export RCLONE_CONFIG=/etc/auto-diary/rclone.conf
@@ -32,6 +33,8 @@ report() { echo "$1"; echo "$1" >> "$REPORT.lines"; }
 
 rclone lsf "$REMOTE" --dirs-only | while IFS= read -r batch; do
   batch="${batch%/}"
+  # _md/ など mini-pc が書き戻すフォルダは、まとまりではない
+  [[ $batch == _* ]] && continue
   # grep -q は見つけた時点で抜け、pipefail だと rclone の SIGPIPE で失敗扱いになるので -q を使わない
   top=$(rclone lsf "$REMOTE$batch" --files-only)
   if ! grep -x 'changes.yml' <<<"$top" >/dev/null; then
@@ -80,3 +83,6 @@ rm -f "$REPORT.lines"
   (cd "$DEST" && TZ=Asia/Tokyo find . -type f -printf '%P\t%s\t%TY-%Tm-%Td %TH:%TM\n' | LC_ALL=C sort)
 } > "$SITEMAP"
 rclone copyto "$SITEMAP" "${REMOTE}_sitemap.txt" --ignore-times
+
+# .md の写しを data/ にそろえる。変わったものだけを送り、data/ から消えたものは写しも消す（ドライブのゴミ箱へ）
+rclone sync "$DEST" "${REMOTE}_md" --include '*.md'

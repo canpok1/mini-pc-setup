@@ -53,7 +53,7 @@ sudo journalctl -u auto-diary-pull            # 取り込んだ・取り込ま�
 sudo systemctl start auto-diary-pull          # 今すぐ取り込む
 ```
 
-取り込みの結果は、受け取りフォルダの直下の `_last-pull.txt`（直近の結果）と `_sitemap.txt`（`data/` のファイル一覧）でも見られます。
+取り込みの結果は、受け取りフォルダの直下の `_last-pull.txt`（直近の結果）と `_sitemap.txt`（`data/` のファイル一覧）でも見られます。`_md/` には `data/` の `.md` の写しがあります。
 
 ドライブに残り続けるフォルダは、`changes.yml` が無いか、指示がおかしくて見送られています。見送った理由は `_last-pull.txt` とログの「取り込まない」の次の行にあります。取り込みで消したもの・置き換える前のものは、30日のあいだ `~/services/auto-diary/trash/` に残っています。トークンが切れたときは、[初回セットアップ](setup.md#日記auto-diary)の 2・3 でトークンを作り直します。
 
